@@ -22,5 +22,6 @@ EOF
 fi
 
 echo "==> Installing Homebrew packages from Brewfile..."
-brew bundle --file "{{ .chezmoi.sourceDir }}/Brewfile"
+# Applying dotfiles installs missing dependencies; devupdate owns upgrades.
+brew bundle --no-upgrade --file "{{ .chezmoi.sourceDir }}/Brewfile"
 {{- end -}}

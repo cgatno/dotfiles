@@ -38,21 +38,23 @@ Prerequisites:
 - Xcode Command Line Tools—`xcode-select --install`
 - [Homebrew](https://brew.sh)—`/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`
 
-Then one command does the rest:
+Install chezmoi with Homebrew, then apply:
 
 ```bash
-sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply cgatno
+brew install chezmoi
+chezmoi init --apply cgatno
 ```
 
-That single line:
+The apply:
 
 1. Clones this repo into `~/.local/share/chezmoi`
 2. Runs `brew bundle`—installs everything in [`Brewfile`](./Brewfile)
 3. Applies the configs to your home directory
-4. Bootstraps [Fisher](https://github.com/jorgebucaran/fisher) and syncs `fish_plugins`
-5. Clones [TPM](https://github.com/tmux-plugins/tpm) and installs the tmux plugins from `.tmux.conf`
+4. Installs the mise-managed runtimes, Neovim, and tree-sitter CLI
+5. Bootstraps [Fisher](https://github.com/jorgebucaran/fisher) and syncs `fish_plugins`
+6. Clones [TPM](https://github.com/tmux-plugins/tpm) and installs the tmux plugins from `.tmux.conf`
 
-Steps 2, 4, and 5 are handled by chezmoi
+Steps 2, 4, 5, and 6 are handled by chezmoi
 [`run_onchange_`](https://www.chezmoi.io/reference/source-state-attributes/#run-scripts)
 scripts in [`.chezmoiscripts/`](./.chezmoiscripts)—each is hashed
 against the file it depends on, so they re-run only when something
@@ -62,19 +64,21 @@ plugin added to `fish_plugins`).
 After applying, set fish as your login shell:
 
 ```bash
-echo /opt/homebrew/bin/fish | sudo tee -a /etc/shells
-chsh -s /opt/homebrew/bin/fish
+fish_shell="$(brew --prefix)/bin/fish"
+grep -qxF "$fish_shell" /etc/shells || echo "$fish_shell" | sudo tee -a /etc/shells
+chsh -s "$fish_shell"
 ```
 
 ### Linux / WSL
 
 Prerequisites:
 
-- A Debian/Ubuntu base (the bootstrap script uses `apt`)
-- [mise](https://mise.jdx.dev)—`curl https://mise.run | sh` (used to
-  install `starship`, `atuin`, and `gitleaks`, which aren't in apt)
+- A recent Debian/Ubuntu base with `sudo`, `curl`, and `git` (the bootstrap
+  uses `apt`; package names target Ubuntu 24.04 / Debian 13 and newer)
+- [mise](https://mise.jdx.dev)—`curl -fsSL https://mise.run | sh`
+  (the bootstrap also searches `~/.local/bin` for it)
 
-Then the same one command does the rest:
+Then bootstrap chezmoi and apply:
 
 ```bash
 sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply cgatno
@@ -83,20 +87,27 @@ sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply cgatno
 On Linux this:
 
 1. Clones this repo into `~/.local/share/chezmoi`
-2. Runs the apt + mise bootstrap
+2. Runs the apt bootstrap
    ([`run_onchange_before_install-packages-linux.sh.tmpl`](./.chezmoiscripts/run_onchange_before_install-packages-linux.sh.tmpl))—apt-installs
    `fish tmux fzf ripgrep bat fd-find zoxide eza git-delta
-   pre-commit`, symlinks `bat`→`batcat` and `fd`→`fdfind` into
-   `~/.local/bin`, and uses mise for `starship`, `atuin`, `gitleaks`
+   pre-commit gh` plus native build dependencies for R, Erlang, and
+   Treesitter; symlinks `bat`→`batcat` and `fd`→`fdfind` into `~/.local/bin`
 3. Applies the configs (Ghostty is skipped—on WSL the terminal, e.g.
    Windows Terminal, lives outside this repo)
-4. Bootstraps Fisher and syncs `fish_plugins`
-5. Clones TPM and installs the tmux plugins
+4. Installs all tools declared in the mise config, including Neovim,
+   tree-sitter CLI, Starship, Atuin, and gitleaks
+5. Bootstraps Fisher and syncs `fish_plugins`
+6. Clones TPM and installs the tmux plugins
+
+The first apply can take a while: R and some runtimes build from source.
+Failed installation steps return an error and retry on the next `chezmoi apply`.
+Authenticate GitHub once with `gh auth login`; the Linux Git config uses
+that account for HTTPS credentials.
 
 Then set fish as your login shell (apt installs it at `/usr/bin/fish`):
 
 ```bash
-echo /usr/bin/fish | sudo tee -a /etc/shells
+grep -qxF /usr/bin/fish /etc/shells || echo /usr/bin/fish | sudo tee -a /etc/shells
 chsh -s /usr/bin/fish
 ```
 
@@ -142,7 +153,8 @@ and install dependencies à la carte.
 
 ```bash
 # Core
-brew install fish starship tmux neovim mise atuin chezmoi
+brew install fish starship tmux mise atuin chezmoi
+mise use -g neovim@0.11 tree-sitter@0.25
 
 # Modern CLI replacements
 brew install eza zoxide fzf bat ripgrep fd git-delta
@@ -159,7 +171,7 @@ brew install --cask ghostty zed font-jetbrains-mono-nerd-font
 ```bash
 # Core + modern CLI replacements available in apt
 sudo apt install fish tmux fzf ripgrep bat fd-find zoxide eza \
-    git-delta pre-commit
+    git-delta pre-commit gh build-essential
 
 # Ubuntu/Debian name these batcat / fdfind—expose the usual names
 mkdir -p ~/.local/bin
@@ -167,7 +179,8 @@ ln -s "$(command -v batcat)" ~/.local/bin/bat
 ln -s "$(command -v fdfind)" ~/.local/bin/fd
 
 # Not in apt—install with mise (or each tool's official installer)
-mise use -g starship atuin gitleaks neovim chezmoi
+mise use -g starship atuin gitleaks neovim@0.11 tree-sitter@0.25
+# Keep chezmoi managed by its standalone installer on Linux.
 ```
 
 ## Why these choices
@@ -204,6 +217,12 @@ nvim ↔ tmux pane navigation via `vim-tmux-navigator`.
 
 Hand-rolled config, bootstrapped with `lazy.nvim`. One file per plugin
 under `lua/plugins/` so changes are surgical.
+
+Compatibility policy: mise keeps Neovim on **0.11.x** and the tree-sitter
+CLI on **0.25.x**, paired with nvim-treesitter's frozen `master` branch.
+Treesitter loads eagerly as required by upstream. Moving to Neovim 0.12+
+requires migrating to nvim-treesitter's rewritten `main` API and refreshing
+the bootstrap lockfile together; `devupdate` preserves these version ranges.
 
 - **Treesitter** for syntax (bash, fish, Lua, markdown, json, yaml,
   toml, vim, gitcommit, gitignore, …; others auto-install on first use)
@@ -256,7 +275,15 @@ chezmoi re-add ~/.config/zed/settings.json
 
 One tool, one TOML file, every language runtime. Replaces `nvm`,
 `pyenv`, `rbenv`, `goenv`, `rustup`, etc. Per-project versions when
-needed; sane global defaults via `mise/config.toml`.
+needed; global defaults via `mise/config.toml`. The after-script installs
+that config on first apply and whenever it changes.
+
+Mise owns Neovim and tree-sitter on both platforms. Homebrew owns chezmoi
+on macOS; its standalone installer owns it on Linux. Linux also uses mise
+for Starship, Atuin, and gitleaks; macOS uses Homebrew for those tools.
+Fish activates mise before prompt/history initialization and uses shims in
+non-interactive sessions. macOS build flags resolve `brew --prefix`, so
+Intel, Apple Silicon, and custom Homebrew prefixes work.
 
 ### History—Atuin
 
@@ -281,9 +308,52 @@ they hit the database.
   and frameworks add startup latency and indirection that the small
   number of plugins here doesn't justify.
 
+## Updating and migrating existing installations
+
+Run `devupdate` from fish to update system packages, global mise tools,
+Fisher, and the optional CLI/editor tools that are installed. It continues
+independent updates after failures, prints the failed steps, and returns
+nonzero if anything failed. Package cleanup only runs after a successful
+upgrade. Project-specific mise versions are left alone.
+
+After pulling these changes:
+
+```bash
+chezmoi diff
+chezmoi apply
+```
+
+Start a new fish session, then check `type -a nvim chezmoi starship atuin`
+and `nvim --version`. Neovim should resolve to mise's 0.11.x installation;
+this intentionally moves machines running 0.12+ back to the supported
+Treesitter combination. Run `:TSUpdate` inside Neovim after switching.
+
+Old Homebrew Neovim installations, mise chezmoi installations, and Linux
+standalone Starship/Atuin/gitleaks binaries are not automatically removed.
+Once the intended binaries resolve first, remove obsolete copies through
+their original installer if desired. Removing a tool from `Brewfile` or
+mise's config alone does not uninstall it. Existing Neovim lockfiles remain
+locally owned; the `create_` bootstrap pins are still preserved.
+
+## Validation
+
+The single GitHub Actions job renders macOS and Linux templates, runs
+ShellCheck and fish/Lua syntax checks, parses TOML and Git config, exercises
+`devupdate` with fake updaters, and scans Git history with gitleaks. It does
+not install the full dotfiles stack or run the bootstrap scripts.
+
+To run the same checks locally, install Python 3.11+, chezmoi, fish,
+ShellCheck, Lua (`luac`), and gitleaks, then run:
+
+```bash
+python3 scripts/check.py
+gitleaks git --redact --no-banner
+```
+
 ## Performance
 
-Measured on a MacBook Pro (M2 Pro, 16 GB, macOS 26.4.1) using
+Historical baseline (before the compatibility pin and eager Treesitter loading),
+measured on a MacBook Pro (M2 Pro, 16 GB, macOS 26.4.1) using
 `hyperfine --warmup 3 --runs 50 <cmd>`:
 
 |                                                 | Mean ± σ         | Range          |
@@ -304,9 +374,13 @@ push the upper bound higher; the numbers above are for opening
 ├── .chezmoiignore                      # what chezmoi shouldn't apply
 ├── .chezmoiscripts/                    # run_onchange_ bootstrap scripts
 │   ├── run_onchange_before_install-brewfile.sh.tmpl        # macOS: brew bundle
-│   ├── run_onchange_before_install-packages-linux.sh.tmpl  # Linux: apt + mise
+│   ├── run_onchange_before_install-packages-linux.sh.tmpl  # Linux: apt dependencies
+│   ├── run_onchange_after_00-install-mise-tools.sh.tmpl     # install rendered mise config
 │   ├── run_onchange_after_install-fish-plugins.sh.tmpl
 │   └── run_onchange_after_install-tmux-plugins.sh.tmpl
+├── .github/workflows/check.yml         # lightweight validation
+├── scripts/check.py                    # local/CI checks
+├── tests/test_devupdate.py              # mocked updater regression tests
 ├── .gitignore                          # repo-level secret-shaped patterns
 ├── .pre-commit-config.yaml             # gitleaks hook
 ├── Brewfile                            # Homebrew dependencies

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Run after configs are written, before the other after-scripts.
+# mise config hash: {{ includeTemplate "private_dot_config/mise/config.toml.tmpl" . | sha256sum }}
+
+set -eu
+export PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v mise >/dev/null 2>&1; then
+    echo "ERROR: Install mise (https://mise.jdx.dev) and re-run chezmoi apply." >&2
+    exit 1
+fi
+
+echo "==> Installing configured mise tools..."
+# Avoid picking up a project's mise.toml from the invoking directory.
+mise -C "{{ .chezmoi.homeDir }}/.config/mise" install --yes
+mise -C "{{ .chezmoi.homeDir }}/.config/mise" reshim

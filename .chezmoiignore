@@ -87,3 +87,6 @@ Brewfile
 assets
 .pre-commit-config.yaml
 .gitignore
+.github
+scripts
+tests

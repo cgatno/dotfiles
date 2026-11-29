@@ -1,0 +1,31 @@
+name: Check dotfiles
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@v5
+        with:
+          tool_versions: |
+            chezmoi latest
+            gitleaks 8.30.1
+      - name: Install syntax checkers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fish shellcheck lua5.1
+      - name: Validate both platform configurations
+        run: python3 scripts/check.py
+      - name: Scan Git history for secrets
+        run: gitleaks git --redact --no-banner

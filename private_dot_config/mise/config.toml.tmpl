@@ -3,7 +3,9 @@ node = "latest"
 deno = "latest"
 go = "latest"
 dotnet = "latest"
-neovim = "latest"
+# Treesitter's frozen master branch targets Neovim 0.11. Upgrade together.
+neovim = "0.11"
+tree-sitter = "0.25"
 python = "latest"
 bun = "latest"
 java = "latest"
@@ -11,18 +13,24 @@ rust = "latest"
 erlang = "latest"
 rebar = "latest"
 gleam = "latest"
-chezmoi = "latest"
 uv = "latest"
 "asdf:mise-plugins/mise-r" = "latest"
+
+{{- if eq .chezmoi.os "linux" }}
+# Shell tools use mise shims/activation and are updated by devupdate.
+starship = "latest"
+atuin = "latest"
+gitleaks = "latest"
+{{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
 # Homebrew-rooted build flags so native extensions (Python C-exts, R
 # packages, etc.) find Homebrew's headers and libraries. macOS
 # only—on Linux these libs live on the standard system search paths.
 [env]
-LDFLAGS = "-L/opt/homebrew/lib"
-CPPFLAGS = "-I/opt/homebrew/include"
-PKG_CONFIG_PATH = "/opt/homebrew/lib/pkgconfig:/opt/homebrew/opt/cairo/lib/pkgconfig"
-CONFIGURE_ARGS = "--with-cairo --enable-R-shlib"
+# Resolve at mise runtime, including Intel and custom Homebrew prefixes.
+LDFLAGS = "-L{{ "{{ exec(command='brew --prefix') | trim }}" }}/lib"
+CPPFLAGS = "-I{{ "{{ exec(command='brew --prefix') | trim }}" }}/include"
+PKG_CONFIG_PATH = "{{ "{{ exec(command='brew --prefix') | trim }}" }}/lib/pkgconfig:{{ "{{ exec(command='brew --prefix') | trim }}" }}/opt/cairo/lib/pkgconfig"
 R_EXTRA_CONFIGURE_OPTIONS = "--with-cairo --enable-R-shlib"
 {{- end }}

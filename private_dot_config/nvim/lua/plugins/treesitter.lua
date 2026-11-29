@@ -1,9 +1,9 @@
 return {
   {
     "nvim-treesitter/nvim-treesitter",
-    branch = "master", -- main is in active migration; master is stable for now
+    branch = "master", -- frozen compatibility branch; paired with mise's Neovim 0.11
     build = ":TSUpdate",
-    event = { "BufReadPost", "BufNewFile" },
+    lazy = false, -- upstream does not support lazy-loading
     config = function()
       require("nvim-treesitter.configs").setup({
         -- Parsers to install automatically

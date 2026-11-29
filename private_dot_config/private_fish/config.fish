@@ -12,6 +12,16 @@
 # fail with "command not found" at startup. Add it explicitly, up front.
 fish_add_path -g $HOME/.local/bin
 
+# Activate before Starship/Atuin: on Linux, mise owns both. Shims also
+# expose managed tools to non-interactive fish (Fisher bootstrap, scripts).
+if type -q mise
+    if status is-interactive
+        mise activate fish | source
+    else
+        mise activate fish --shims | source
+    end
+end
+
 # Interactive session setup
 if status is-interactive
     # Disable the default greeting
@@ -39,14 +49,4 @@ set -gx HOMEBREW_NO_ENV_HINTS 1
 
 # bat—use Gruvbox theme
 set -gx BAT_THEME "gruvbox-dark"
-
-# ============================================================
-# Tool Activation
-# ============================================================
-
-# mise-en-place—version manager for dev tools
-# Works with both self-installer (in ~/.local/bin) and Homebrew installations
-if type -q mise
-    mise activate fish | source
-end
 

@@ -33,3 +33,7 @@ authorized_keys
 
 # ----- chezmoi local state -----
 .chezmoistate
+
+# Validation artifacts
+__pycache__/
+*.pyc

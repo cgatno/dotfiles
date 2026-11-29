@@ -34,7 +34,7 @@ brew "tmux"
 brew "atuin"
 
 # Editor & dev tooling
-brew "neovim"
+# Neovim is versioned by mise alongside its Treesitter compatibility policy.
 brew "mise"
 brew "watch"
 

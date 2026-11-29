@@ -11,11 +11,8 @@ end
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", "Clear search highlight")
 
 -- ---------- Better up/down on wrapped lines ----------
-map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", "Down (respecting wrap)")
-map({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", "Up (respecting wrap)")
--- The above need remap flag since they're expressions:
-vim.keymap.set({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
-vim.keymap.set({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
+vim.keymap.set({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true, desc = "Down (respecting wrap)" })
+vim.keymap.set({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = "Up (respecting wrap)" })
 
 -- ---------- Window navigation (works with tmux via vim-tmux-navigator) ----------
 -- These are overridden when vim-tmux-navigator loads; safe to keep as fallback
