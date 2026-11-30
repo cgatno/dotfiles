@@ -12,6 +12,9 @@ brew "pkg-config"
 # GitHub CLI
 brew "gh"
 
+# Coder CLI
+brew "coder"
+
 # AWS CLI
 brew "awscli"
 cask "session-manager-plugin"

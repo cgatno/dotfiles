@@ -95,7 +95,7 @@ On Linux this:
 3. Applies the configs (Ghostty is skipped—on WSL the terminal, e.g.
    Windows Terminal, lives outside this repo)
 4. Installs all tools declared in the mise config, including Neovim,
-   tree-sitter CLI, Starship, Atuin, and gitleaks
+   tree-sitter CLI, Starship, Atuin, gitleaks, and Coder
 5. Bootstraps Fisher and syncs `fish_plugins`
 6. Clones TPM and installs the tmux plugins
 
@@ -280,10 +280,14 @@ that config on first apply and whenever it changes.
 
 Mise owns Neovim and tree-sitter on both platforms. Homebrew owns chezmoi
 on macOS; its standalone installer owns it on Linux. Linux also uses mise
-for Starship, Atuin, and gitleaks; macOS uses Homebrew for those tools.
+for Starship, Atuin, gitleaks, and Coder; macOS uses Homebrew for those tools.
 Fish activates mise before prompt/history initialization and uses shims in
 non-interactive sessions. macOS build flags resolve `brew --prefix`, so
 Intel, Apple Silicon, and custom Homebrew prefixes work.
+
+The [Coder CLI](https://coder.com/docs/install/cli/) is installed by the
+bootstrap and updated by `devupdate`. To connect it to your deployment,
+run `coder login https://your-coder-host` after installation.
 
 ### History—Atuin
 
